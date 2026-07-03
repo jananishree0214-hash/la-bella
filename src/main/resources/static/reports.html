@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Reports</title>
+<link rel="stylesheet" href="/css/style.css"/>
+<style>
+.report-box { border-radius:10px; padding:18px 20px; text-align:center; }
+.bar-wrap { display:flex; align-items:flex-end; gap:16px; height:160px; padding:0 10px; }
+.bar { border-radius:6px 6px 0 0; min-width:60px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:6px; transition:height 0.5s ease; }
+.bar span { font-size:0.68rem; color:#fff; font-weight:600; }
+.bar-label { font-size:0.7rem; color:var(--text-light); margin-top:6px; text-align:center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('reports','📊 Profit & Reports','Financial overview and analytics',`
+  <div class="card mb24">
+    <div class="fbc mb16">
+      <div class="card-title">📅 Date Range Filter</div>
+      <div class="flex gap8 fac">
+        <span class="fs12 text-muted">From</span>
+        <input type="date" class="form-control" id="rFrom" style="width:160px;"/>
+        <span class="fs12 text-muted">To</span>
+        <input type="date" class="form-control" id="rTo"   style="width:160px;"/>
+        <button class="btn btn-primary" onclick="loadReport()">FILTER</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3 mb24">
+    <div class="report-box" style="background:var(--gradient-soft);border:1px solid var(--border);">
+      <div style="font-size:0.72rem;color:var(--purple);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Total Income</div>
+      <div style="font-size:1.8rem;font-weight:700;color:var(--pink)" id="rIncome">—</div>
+    </div>
+    <div class="report-box" style="background:#fff7ed;border:1px solid #fed7aa;">
+      <div style="font-size:0.72rem;color:#9a3412;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Total Expense</div>
+      <div style="font-size:1.8rem;font-weight:700;color:#ea580c" id="rExpense">—</div>
+    </div>
+    <div class="report-box" style="background:#f0fdf4;border:1px solid #bbf7d0;">
+      <div style="font-size:0.72rem;color:#166534;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Profit</div>
+      <div style="font-size:1.8rem;font-weight:700;color:#16a34a" id="rProfit">—</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title mb16">📊 Income vs Expense</div>
+      <div class="bar-wrap" id="barChart">
+        <div style="text-align:center;width:100%;color:var(--text-light);font-size:0.82rem;padding-top:40px;">Loading chart...</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title mb16">💸 Expense Breakdown</div>
+      <div id="expBreakdown" class="empty-state">Load report to see breakdown</div>
+    </div>
+  </div>
+
+  <div class="card mt16">
+    <button class="btn btn-primary" onclick="window.print()" style="float:right;">🖨️ VIEW DETAILED REPORT</button>
+    <div style="clear:both;"></div>
+  </div>
+`);
+
+const today = new Date().toISOString().split('T')[0];
+const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+document.getElementById('rFrom').value = firstOfMonth;
+document.getElementById('rTo').value   = today;
+
+async function loadReport(){
+  const from = document.getElementById('rFrom').value;
+  const to   = document.getElementById('rTo').value;
+  if(!from||!to){toast('Select date range','error');return;}
+  const d = await api.get('/dashboard/report?from='+from+'&to='+to);
+  if(!d) return;
+
+  document.getElementById('rIncome').textContent  = fmt.inr(d.income);
+  document.getElementById('rExpense').textContent = fmt.inr(d.expense);
+  document.getElementById('rProfit').textContent  = fmt.inr(d.profit);
+
+  // Bar chart
+  const income  = parseFloat(d.income)||0;
+  const expense = parseFloat(d.expense)||0;
+  const max = Math.max(income, expense, 1);
+  const iH = Math.round((income/max)*130);
+  const eH = Math.round((expense/max)*130);
+  document.getElementById('barChart').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:24px;height:160px;padding:0 20px;width:100%;">
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="bar" style="height:${iH}px;background:var(--gradient);width:60px;">
+          <span>${fmt.inr(income)}</span>
+        </div>
+        <div class="bar-label">Income</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="bar" style="height:${eH}px;background:linear-gradient(135deg,#f97316,#dc2626);width:60px;">
+          <span>${fmt.inr(expense)}</span>
+        </div>
+        <div class="bar-label">Expense</div>
+      </div>
+    </div>`;
+
+  // Expense breakdown by category
+  if(d.expenses && d.expenses.length){
+    const cats = {};
+    d.expenses.forEach(e=>{ cats[e.category]=(cats[e.category]||0)+parseFloat(e.amount); });
+    document.getElementById('expBreakdown').innerHTML = Object.entries(cats)
+      .sort((a,b)=>b[1]-a[1])
+      .map(([cat,amt])=>`
+        <div class="fbc" style="padding:8px 0;border-bottom:1px solid var(--border);">
+          <span class="badge badge-pending">${cat}</span>
+          <strong>${fmt.inr(amt)}</strong>
+        </div>`).join('');
+  } else {
+    document.getElementById('expBreakdown').innerHTML='<div class="empty-state">No expenses in this period</div>';
+  }
+}
+
+loadReport();
+</script></body></html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Measurements</title>
+<link rel="stylesheet" href="/css/style.css"/>
+<style>
+.m-panel { background: white; border-radius: var(--r); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.m-field { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5eeff; }
+.m-field:last-child { border-bottom: none; }
+.m-field label { font-size: 0.78rem; color: var(--text-mid); flex:1; }
+.m-field input { width: 80px; padding: 5px 8px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.82rem; text-align:right; }
+.m-field input:focus { outline:none; border-color:var(--pink); }
+.m-unit { font-size: 0.7rem; color: var(--text-light); margin-left: 6px; width:28px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('measurements','📏 Measurement Management','Customer measurements in inches',`
+  <div class="g2">
+    <!-- Left: Select + Form -->
+    <div class="m-panel">
+      <div class="card-title mb16">Measurement Details</div>
+      <div class="form-row mb16">
+        <div class="form-group">
+          <label class="form-label">Customer</label>
+          <select class="form-control" id="mCust" onchange="loadMeasure()">
+            <option value="">Select Customer...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Outfit Type</label>
+          <select class="form-control" id="mOutfit" onchange="loadMeasure()">
+            <option value="Blouse">Blouse</option>
+            <option value="Lehenga">Lehenga</option>
+            <option value="Saree">Saree</option>
+            <option value="Gown">Gown</option>
+            <option value="Churidar">Churidar</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="background:var(--pink-soft);border-radius:8px;padding:12px 16px;margin-bottom:16px;">
+        <div style="font-size:0.72rem;color:var(--purple);font-weight:600;margin-bottom:8px;">📐 MEASUREMENT DETAILS (INCHES)</div>
+        <div id="mId" style="display:none"></div>
+        ${[
+          ['neck','Neck'],['shoulder','Shoulder'],['chest','Chest'],['bust','Bust'],
+          ['waist','Waist'],['hip','Hip'],['armHole','Arm Hole'],
+          ['sleeveLength','Sleeve Length'],['sleeveRound','Sleeve Round'],
+          ['blouseLength','Blouse Length'],['backNeckDepth','Back Neck Depth'],
+          ['frontNeckDepth','Front Neck Depth'],['bottomLength','Bottom Length']
+        ].map(([id,label])=>`
+          <div class="m-field">
+            <label>${label}</label>
+            <input type="number" id="m_${id}" placeholder="0" step="0.5" min="0"/>
+            <span class="m-unit">in</span>
+          </div>`).join('')}
+        <div class="m-field">
+          <label>Notes</label>
+          <input type="text" id="m_notes" placeholder="Optional" style="width:160px;text-align:left;"/>
+          <span class="m-unit"></span>
+        </div>
+      </div>
+
+      <div class="flex gap8">
+        <button class="btn btn-primary btn-full" onclick="saveMeasure()">🔄 UPDATE</button>
+        <button class="btn btn-outline" onclick="clearForm()" style="width:100px;">RESET</button>
+      </div>
+    </div>
+
+    <!-- Right: Measurement History -->
+    <div class="m-panel">
+      <div class="card-title mb16">📋 Saved Measurements</div>
+      <div id="mHistory" class="empty-state">Select a customer to view measurements</div>
+    </div>
+  </div>
+`);
+
+let mId = null;
+async function loadCustomers(){
+  const d = await api.get('/customers'); if(!d) return;
+  const sel = document.getElementById('mCust');
+  d.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name} (${c.phone||''})</option>`);
+}
+async function loadMeasure(){
+  const cid = document.getElementById('mCust').value;
+  const outfit = document.getElementById('mOutfit').value;
+  if(!cid) return;
+  const list = await api.get('/measurements/customer/'+cid); if(!list) return;
+  const m = list.find(x=>x.outfitType===outfit);
+
+  const hist = document.getElementById('mHistory');
+  if(list.length){
+    hist.innerHTML = list.map(m=>`
+      <div style="background:var(--gradient-soft);border-radius:8px;padding:12px;margin-bottom:8px;">
+        <div class="fbc mb16"><span class="badge badge-pink">${m.outfitType}</span><span class="fs12 text-muted">${fmt.date(m.updatedAt)}</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.78rem;">
+          ${[['Neck',m.neck],['Shoulder',m.shoulder],['Chest',m.chest],['Waist',m.waist],['Hip',m.hip],['Sleeve',m.sleeveLength]].map(([l,v])=>
+            `<div class="fbc"><span style="color:var(--text-mid)">${l}</span><strong>${v||'—'}"</strong></div>`).join('')}
+        </div>
+      </div>`).join('');
+  } else {
+    hist.innerHTML='<div class="empty-state">No measurements yet for this customer</div>';
+  }
+
+  clearForm();
+  if(m){
+    mId = m.id;
+    ['neck','shoulder','chest','bust','waist','hip','armHole','sleeveLength',
+     'sleeveRound','blouseLength','backNeckDepth','frontNeckDepth','bottomLength']
+      .forEach(k => { const el=document.getElementById('m_'+k); if(el) el.value=m[k]||''; });
+    document.getElementById('m_notes').value = m.notes||'';
+  }
+}
+function clearForm(){
+  mId = null;
+  ['neck','shoulder','chest','bust','waist','hip','armHole','sleeveLength',
+   'sleeveRound','blouseLength','backNeckDepth','frontNeckDepth','bottomLength','notes']
+    .forEach(k => { const el=document.getElementById('m_'+k); if(el) el.value=''; });
+}
+function getVal(k){ return parseFloat(document.getElementById('m_'+k)?.value)||0; }
+async function saveMeasure(){
+  const cid = document.getElementById('mCust').value;
+  if(!cid){ toast('Select a customer','error'); return; }
+  const body = {
+    customerId: cid,
+    outfitType: document.getElementById('mOutfit').value,
+    neck:getVal('neck'),shoulder:getVal('shoulder'),chest:getVal('chest'),
+    bust:getVal('bust'),waist:getVal('waist'),hip:getVal('hip'),
+    armHole:getVal('armHole'),sleeveLength:getVal('sleeveLength'),
+    sleeveRound:getVal('sleeveRound'),blouseLength:getVal('blouseLength'),
+    backNeckDepth:getVal('backNeckDepth'),frontNeckDepth:getVal('frontNeckDepth'),
+    bottomLength:getVal('bottomLength'),
+    notes: document.getElementById('m_notes').value
+  };
+  const r = mId ? await api.put('/measurements/'+mId, body) : await api.post('/measurements', body);
+  if(r){ toast('Measurements saved! ✅'); loadMeasure(); }
+}
+loadCustomers();
+</script>
+</body>
+</html>

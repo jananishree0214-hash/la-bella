@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Payments</title>
+<link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('payments','💳 Payment Management','Track customer payments and balances',`
+  <div class="g2">
+    <div class="card">
+      <div class="card-title mb16">💳 Payment Details</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Customer</label>
+          <select class="form-control" id="pCust" onchange="loadOrders()"><option value="">Select...</option></select></div>
+        <div class="form-group"><label class="form-label">Order ID</label>
+          <select class="form-control" id="pOrder" onchange="fillOrderInfo()"><option value="">Select...</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Total Amount (₹)</label>
+          <input class="form-control" id="pTotal" readonly/></div>
+        <div class="form-group"><label class="form-label">Paid Amount (₹)</label>
+          <input class="form-control" id="pPaid" readonly/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Balance (₹)</label>
+        <input class="form-control" id="pBal" readonly style="color:#dc2626;font-weight:600;"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Pay Amount (₹) *</label>
+          <input type="number" class="form-control" id="pAmt" placeholder="500"/></div>
+        <div class="form-group"><label class="form-label">Payment Mode</label>
+          <select class="form-control" id="pMode">
+            <option value="CASH">Cash</option><option value="UPI">UPI</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option><option value="CARD">Card</option>
+          </select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Payment Date *</label>
+          <input type="date" class="form-control" id="pDate"/></div>
+        <div class="form-group"><label class="form-label">Notes</label>
+          <input class="form-control" id="pNotes" placeholder="e.g. Advance Payment"/></div>
+      </div>
+      <button class="btn btn-primary btn-full mt16" onclick="savePay()">💾 SAVE PAYMENT</button>
+    </div>
+
+    <div class="card">
+      <div class="fbc mb16">
+        <div class="card-title">Payment History</div>
+        <a href="#" class="btn btn-ghost btn-sm">View All</a>
+      </div>
+      <div id="payHist" class="empty-state">Select an order to view payment history</div>
+    </div>
+  </div>
+`);
+
+document.getElementById('pDate').value = new Date().toISOString().split('T')[0];
+let orders=[];
+
+async function init(){
+  const d=await api.get('/customers'); if(!d) return;
+  const s=document.getElementById('pCust');
+  d.forEach(c=>s.innerHTML+=`<option value="${c.id}">${c.name} (${c.phone||''})</option>`);
+}
+async function loadOrders(){
+  const cid=document.getElementById('pCust').value; if(!cid) return;
+  const all=await api.get('/orders'); if(!all) return;
+  orders=all.filter(o=>o.customer?.id==cid);
+  const s=document.getElementById('pOrder');
+  s.innerHTML='<option value="">Select Order...</option>';
+  orders.forEach(o=>s.innerHTML+=`<option value="${o.id}">${o.orderId} — ${o.dressType} (Bal: ${fmt.inr(o.balanceAmount)})</option>`);
+}
+function fillOrderInfo(){
+  const oid=document.getElementById('pOrder').value; if(!oid) return;
+  const o=orders.find(x=>x.id==oid); if(!o) return;
+  document.getElementById('pTotal').value=o.totalAmount;
+  document.getElementById('pPaid').value=o.advanceAmount;
+  document.getElementById('pBal').value=o.balanceAmount;
+  loadHist(oid);
+}
+async function loadHist(oid){
+  const d=await api.get('/payments/order/'+oid); if(!d) return;
+  const div=document.getElementById('payHist');
+  if(!d.length){div.innerHTML='<div class="empty-state">No payments recorded yet</div>';return;}
+  div.innerHTML=d.map(p=>`
+    <div class="fbc" style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div class="fs12 fw6">${fmt.inr(p.paidAmount)}</div>
+        <div style="font-size:0.68rem;color:var(--text-light)">${p.paymentMode} • ${fmt.date(p.paymentDate)}</div>
+        ${p.notes?`<div style="font-size:0.68rem;color:var(--pink)">${p.notes}</div>`:''}
+      </div>
+      <span class="badge badge-ready">Paid</span>
+    </div>`).join('');
+}
+async function savePay(){
+  const oid=document.getElementById('pOrder').value;
+  const amt=document.getElementById('pAmt').value;
+  const date=document.getElementById('pDate').value;
+  if(!oid||!amt||!date){toast('Order, amount and date required','error');return;}
+  const r=await api.post('/payments',{orderId:oid,paidAmount:amt,paymentMode:document.getElementById('pMode').value,paymentDate:date,notes:document.getElementById('pNotes').value});
+  if(r){toast('Payment saved! ✅');document.getElementById('pAmt').value='';loadOrders().then(fillOrderInfo);}
+}
+init();
+</script>
+</body>
+</html>

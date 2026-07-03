@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Expenses</title>
+<link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('expenses','💸 Expense Management','Track all boutique expenses',`
+  <div class="g2 mb24">
+    <div class="card">
+      <div class="card-title mb16">➕ Add Expense</div>
+      <div class="form-group"><label class="form-label">Category</label>
+        <select class="form-control" id="eCat">
+          <option>Thread</option><option>Fabric</option><option>Material</option>
+          <option>Stones</option><option>Needle</option><option>Tea/Coffee</option>
+          <option>Transport</option><option>Electricity</option><option>Equipment</option><option>Other</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Description</label>
+        <input class="form-control" id="eDesc" placeholder="e.g. Zari Thread for Lehenga"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Amount (₹) *</label>
+          <input type="number" class="form-control" id="eAmt" placeholder="450"/></div>
+        <div class="form-group"><label class="form-label">Date *</label>
+          <input type="date" class="form-control" id="eDate"/></div>
+      </div>
+      <button class="btn btn-primary btn-full mt16" onclick="saveE()">➕ ADD EXPENSE</button>
+
+      <hr class="divider"/>
+      <div class="card-title mb16">🕐 Recent Expenses</div>
+      <div id="recentDiv"></div>
+    </div>
+
+    <div class="card">
+      <div class="g2 mb16">
+        <div style="background:var(--pink-soft);border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:0.7rem;color:var(--text-light);margin-bottom:4px;">TOTAL EXPENSES</div>
+          <div style="font-size:1.3rem;font-weight:700;color:var(--pink)" id="totAmt">₹ 0</div>
+        </div>
+        <div style="background:#f0fdf4;border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:0.7rem;color:var(--text-light);margin-bottom:4px;">THIS MONTH</div>
+          <div style="font-size:1.3rem;font-weight:700;color:#16a34a" id="monthAmt">₹ 0</div>
+        </div>
+      </div>
+      <div class="card-title mb16">All Expenses</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead>
+        <tbody id="eTb"><tr><td colspan="5"><div class="spinner"></div></td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+`);
+
+document.getElementById('eDate').value = new Date().toISOString().split('T')[0];
+
+async function load(){
+  const d=await api.get('/expenses'); if(!d) return;
+  const total=d.reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+  document.getElementById('totAmt').textContent=fmt.inr(total);
+
+  const now=new Date();
+  const month=d.filter(e=>{const dt=new Date(e.date);return dt.getMonth()===now.getMonth()&&dt.getFullYear()===now.getFullYear();})
+               .reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+  document.getElementById('monthAmt').textContent=fmt.inr(month);
+
+  const tb=document.getElementById('eTb');
+  if(!d.length){tb.innerHTML='<tr><td colspan="5" class="empty-state">No expenses yet</td></tr>';return;}
+  tb.innerHTML=d.map(e=>`<tr>
+    <td>${fmt.date(e.date)}</td>
+    <td><span class="badge badge-pending">${e.category}</span></td>
+    <td>${e.description||'—'}</td>
+    <td><strong>${fmt.inr(e.amount)}</strong></td>
+    <td><button class="btn btn-danger btn-sm" onclick="delE(${e.id})">🗑️</button></td>
+  </tr>`).join('');
+
+  const recent=d.slice(0,5);
+  document.getElementById('recentDiv').innerHTML=recent.map(e=>`
+    <div class="fbc" style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <div><div class="fs12 fw6">${e.description||e.category}</div><div style="font-size:0.68rem;color:var(--text-light)">${fmt.date(e.date)}</div></div>
+      <span class="fw6 text-orange">${fmt.inr(e.amount)}</span>
+    </div>`).join('');
+}
+async function saveE(){
+  const amt=document.getElementById('eAmt').value;
+  const date=document.getElementById('eDate').value;
+  if(!amt||!date){toast('Amount and date required','error');return;}
+  const r=await api.post('/expenses',{category:document.getElementById('eCat').value,description:document.getElementById('eDesc').value,amount:amt,date});
+  if(r){toast('Expense added! ✅');document.getElementById('eAmt').value='';document.getElementById('eDesc').value='';load();}
+}
+async function delE(id){
+  if(!confirm('Delete this expense?')) return;
+  const r=await api.del('/expenses/'+id);
+  if(r){toast('Deleted');load();}
+}
+load();
+</script>
+</body>
+</html>

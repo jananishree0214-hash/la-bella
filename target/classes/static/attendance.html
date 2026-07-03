@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Attendance</title>
+<link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('attendance','✅ Worker Attendance','Daily attendance management',`
+  <div class="g2">
+    <div class="card">
+      <div class="fbc mb20">
+        <div class="card-title">Mark Attendance</div>
+        <input type="date" class="form-control" id="attDate" style="width:180px;" onchange="loadAtt()"/>
+      </div>
+      <div id="attList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <button class="btn btn-primary btn-full mt16" onclick="saveAtt()">💾 SAVE ATTENDANCE</button>
+    </div>
+    <div class="card">
+      <div class="card-title mb16">📊 Attendance Summary</div>
+      <div id="summary" class="empty-state">Loading...</div>
+    </div>
+  </div>
+`);
+const today=new Date().toISOString().split('T')[0];
+document.getElementById('attDate').value=today;
+let workers=[];
+async function load(){
+  const d=await api.get('/workers'); if(!d) return;
+  workers=d;
+  loadAtt();
+  // Summary
+  const sum=document.getElementById('summary');
+  sum.innerHTML=workers.map(w=>`
+    <div class="fbc" style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div><div class="fw6 fs12">${w.name}</div><div style="font-size:0.68rem;color:var(--text-light)">${w.salaryType} — ${fmt.inr(w.amount)}</div></div>
+      <span class="badge badge-ready">Active</span>
+    </div>`).join('');
+}
+async function loadAtt(){
+  const date=document.getElementById('attDate').value;
+  let existing=[];
+  try{ existing=await api.get('/workers/attendance?date='+date)||[]; }catch(e){}
+  const div=document.getElementById('attList');
+  if(!workers.length){div.innerHTML='<div class="empty-state">No workers added. <a href="/workers.html" style="color:var(--pink)">Add Workers →</a></div>';return;}
+  div.innerHTML=workers.map(w=>{
+    const att=existing.find(a=>a.worker?.id===w.id);
+    const present=att?att.present:true;
+    return `<div style="background:${present?'#f0fdf4':'#fff5f5'};border:1px solid ${present?'#bbf7d0':'#fecaca'};border-radius:10px;padding:14px 18px;" class="fbc">
+      <div>
+        <div class="fw6">${w.name}</div>
+        <div class="fs12 text-muted">${w.phone||''} · ${w.salaryType}</div>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:0.82rem;font-weight:500;">
+        <input type="checkbox" id="att_${w.id}" ${present?'checked':''} onchange="updateLabel(${w.id})" style="accent-color:var(--pink);width:18px;height:18px;"/>
+        <span id="lbl_${w.id}" style="color:${present?'#16a34a':'#dc2626'}">${present?'✅ Present':'❌ Absent'}</span>
+      </label>
+    </div>`;}).join('');
+}
+function updateLabel(id){
+  const cb=document.getElementById('att_'+id);
+  const lbl=document.getElementById('lbl_'+id);
+  lbl.textContent=cb.checked?'✅ Present':'❌ Absent';
+  lbl.style.color=cb.checked?'#16a34a':'#dc2626';
+}
+async function saveAtt(){
+  const date=document.getElementById('attDate').value;
+  const data=workers.map(w=>({workerId:w.id,date,present:document.getElementById('att_'+w.id)?.checked||false}));
+  const r=await api.post('/workers/attendance',data);
+  if(r) toast('Attendance saved for '+date+' ✅');
+}
+load();
+</script></body></html>

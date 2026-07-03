@@ -1,0 +1,56 @@
+╔══════════════════════════════════════════════════╗
+║     La Bella Boutique Management System v2.0     ║
+║     Quick Start Guide — Submit Ready! 🌸          ║
+╚══════════════════════════════════════════════════╝
+
+STEP 1 — Install (if not already):
+   • Java 17 JDK  → https://adoptium.net
+   • Maven        → comes with Spring Boot Extension Pack in VS Code
+   • PostgreSQL   → https://www.postgresql.org/download/
+
+STEP 2 — Create Database:
+   Open pgAdmin or psql and run:
+   CREATE DATABASE labella_db;
+
+STEP 3 — Set your DB password:
+   Open: src/main/resources/application.properties
+   Change: spring.datasource.password=your_password_here
+   (keep username as postgres unless you changed it)
+
+STEP 4 — Open in VS Code:
+   File → Open Folder → Select this labella2 folder
+
+STEP 5 — Run the App:
+   Option A: Open LaBellaApplication.java → click ▶️ Run
+   Option B: Terminal (Ctrl+`) → type: mvn spring-boot:run
+
+STEP 6 — Open Browser:
+   Go to: http://localhost:8080
+   Username: admin
+   Password: labella123
+
+╔══════════════════════════════════════════════════╗
+║  All 16 Screens:                                 ║
+║  1.  Splash Screen     (index.html)              ║
+║  2.  Login Screen      (login.html)              ║
+║  3.  Dashboard         (dashboard.html)          ║
+║  4.  Customers         (customers.html)          ║
+║  5.  Measurements      (measurements.html)       ║
+║  6.  Create Order      (orders.html)             ║
+║  7.  Order List        (orders.html)             ║
+║  8.  Design Selection  (designs.html)            ║
+║  9.  Customization     (designs.html)            ║
+║  10. Worker Management (workers.html)            ║
+║  11. Attendance        (attendance.html)         ║
+║  12. Expenses          (expenses.html)           ║
+║  13. Payments          (payments.html)           ║
+║  14. Delivery Tracking (delivery.html)           ║
+║  15. Reports           (reports.html)            ║
+║  16. Billing/Invoice   (billing.html)            ║
+╠══════════════════════════════════════════════════╣
+║  Tech Stack:                                     ║
+║  • Spring Boot 3.2 + Spring Security + JWT       ║
+║  • PostgreSQL + Spring Data JPA                  ║
+║  • HTML5 + CSS3 + Vanilla JS + Fetch API         ║
+║  • Maven Build Tool                              ║
+╚══════════════════════════════════════════════════╝

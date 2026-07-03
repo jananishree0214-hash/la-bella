@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><title>La Bella – Designs</title>
+<link rel="stylesheet" href="/css/style.css"/>
+<style>
+.design-tab-btn { padding:10px 28px; border:none; border-radius:8px; cursor:pointer; font-size:0.88rem; font-weight:600; font-family:'Poppins',sans-serif; transition:all 0.2s; }
+.design-tab-btn.active { background:var(--gradient); color:white; }
+.design-tab-btn:not(.active) { background:white; color:var(--text-mid); border:2px solid var(--border); }
+.design-card { background:white; border-radius:10px; overflow:hidden; border:2px solid var(--border); cursor:pointer; transition:all 0.2s; }
+.design-card:hover, .design-card.selected { border-color:var(--pink); box-shadow:0 4px 16px rgba(233,30,140,0.2); }
+.design-card.selected { border-width:3px; }
+.design-thumb { height:120px; background:var(--gradient-soft); display:flex; align-items:center; justify-content:center; font-size:3rem; }
+.design-name { padding:8px 10px; font-size:0.78rem; font-weight:600; text-align:center; color:var(--text); }
+.cust-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+.cust-row label { font-size:0.8rem; color:var(--text-mid); }
+select.form-control { font-size:0.82rem; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/js/app.js"></script>
+<script>
+Auth.check();
+document.getElementById('app').innerHTML = pageShell('designs','🎨 Design Selection','Choose design type and customization options',`
+  <div class="g2">
+    <!-- Design Selection -->
+    <div class="card">
+      <div class="card-title mb16">🎨 Design Selection</div>
+      <div class="flex gap8 mb20">
+        <button class="design-tab-btn active" id="tab-aari" onclick="switchTab('aari')">Aari Work</button>
+        <button class="design-tab-btn" id="tab-emb" onclick="switchTab('emb')">Embroidery</button>
+      </div>
+      <div id="designGrid" class="g3">
+        ${['Floral Aari','Peacock Aari','Mango Aari','Thread Work','Stone Work','Kundan Work'].map((n,i)=>`
+          <div class="design-card ${i===0?'selected':''}" onclick="selectDesign(this,'${n}')">
+            <div class="design-thumb">${['🌸','🦚','🥭','🧵','💎','✨'][i]}</div>
+            <div class="design-name">${n}</div>
+          </div>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-full mt16" id="selectBtn" onclick="toast('Design selected! ✅')">✅ SELECT DESIGN</button>
+    </div>
+
+    <!-- Customization -->
+    <div class="card">
+      <div class="card-title mb16">✂️ Customization</div>
+      <div style="background:var(--pink-soft);border-radius:10px;padding:16px;margin-bottom:16px;text-align:center;font-size:3rem;">👗</div>
+      ${[
+        ['Neck Type','neck',['Round','V-Neck','Boat Neck','Square','High Neck','Deep Neck']],
+        ['Sleeve Type','sleeve',['Elbow Sleeve','Full Sleeve','Short Sleeve','Sleeveless','Puff Sleeve']],
+        ['Pattern','pattern',['Floral','Geometric','Paisley','Abstract','Traditional','Plain']],
+        ['Thread Color','thread',['Pink','Gold','Silver','Red','Green','Blue','White','Multicolor']],
+        ['Stone Work','stone',['Yes','No','Light','Heavy']],
+      ].map(([label,id,opts])=>`
+        <div class="cust-row">
+          <label>${label}</label>
+          <select class="form-control" id="c_${id}" style="width:160px;">
+            ${opts.map(o=>`<option>${o}</option>`).join('')}
+          </select>
+        </div>`).join('')}
+      <div class="cust-row">
+        <label>Additional Notes</label>
+        <input type="text" class="form-control" id="c_notes" placeholder="Special requests..." style="width:160px;"/>
+      </div>
+      <button class="btn btn-primary btn-full mt16" onclick="saveCustomization()">💾 SAVE CUSTOMIZATION</button>
+    </div>
+  </div>
+`);
+
+const aariDesigns = [
+  {name:'Floral Aari',icon:'🌸'},{name:'Peacock Aari',icon:'🦚'},{name:'Mango Aari',icon:'🥭'},
+  {name:'Thread Work',icon:'🧵'},{name:'Stone Work',icon:'💎'},{name:'Kundan Work',icon:'✨'}
+];
+const embDesigns = [
+  {name:'Zardosi',icon:'🌟'},{name:'Mirror Work',icon:'🪞'},{name:'Kantha',icon:'🎗️'},
+  {name:'Chikankari',icon:'🌺'},{name:'Bead Work',icon:'📿'},{name:'Patch Work',icon:'🧩'}
+];
+
+function switchTab(t){
+  document.getElementById('tab-aari').classList.toggle('active',t==='aari');
+  document.getElementById('tab-emb').classList.toggle('active',t==='emb');
+  const items=t==='aari'?aariDesigns:embDesigns;
+  document.getElementById('designGrid').innerHTML=items.map((d,i)=>`
+    <div class="design-card ${i===0?'selected':''}" onclick="selectDesign(this,'${d.name}')">
+      <div class="design-thumb">${d.icon}</div>
+      <div class="design-name">${d.name}</div>
+    </div>`).join('');
+}
+
+function selectDesign(el,name){
+  document.querySelectorAll('.design-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('selectBtn').textContent='✅ '+name+' — Selected!';
+  toast(name+' selected!');
+}
+
+function saveCustomization(){
+  toast('Customization saved! ✅ Attach this to order when creating.');
+}
+</script></body></html>
