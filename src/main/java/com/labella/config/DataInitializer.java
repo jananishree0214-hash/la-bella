@@ -21,8 +21,19 @@ public class DataInitializer implements CommandLineRunner {
                 .password(encoder.encode("labella123"))
                 .role("ROLE_ADMIN")
                 .active(true)
+                .securityQuestion("What is your boutique's nickname?")
+                .securityAnswer("labella")
                 .build());
-            System.out.println("✅ Admin created → username: admin | password: labella123");
+            System.out.println("✅ Admin created → username: admin | password: labella123 | security answer: labella");
+        } else {
+            userRepo.findByUsername("admin").ifPresent(u -> {
+                if (u.getSecurityAnswer() == null || u.getSecurityAnswer().isBlank()) {
+                    u.setSecurityQuestion("What is your boutique's nickname?");
+                    u.setSecurityAnswer("labella");
+                    userRepo.save(u);
+                    System.out.println("✅ Security answer backfilled for existing admin → answer: labella");
+                }
+            });
         }
     }
 }

@@ -75,13 +75,52 @@ document.getElementById('app').innerHTML = pageShell('measurements','📏 Measur
       <div id="mHistory" class="empty-state">Select a customer to view measurements</div>
     </div>
   </div>
+
+  <div class="m-panel mt16">
+    <div class="fbc mb16">
+      <div class="card-title">🔍 View All Measurements</div>
+      <input type="text" class="form-control" id="mSearch" placeholder="Search by customer name..." style="width:240px;" oninput="renderAll()"/>
+    </div>
+    <div id="mAllList" class="empty-state">Loading...</div>
+  </div>
 `);
 
 let mId = null;
+let allMeasurements = [];
 async function loadCustomers(){
   const d = await api.get('/customers'); if(!d) return;
   const sel = document.getElementById('mCust');
   d.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name} (${c.phone||''})</option>`);
+}
+async function loadAllMeasurements(){
+  const d = await api.get('/measurements'); if(!d) return;
+  allMeasurements = d;
+  renderAll();
+}
+function renderAll(){
+  const q = (document.getElementById('mSearch').value||'').toLowerCase();
+  const list = allMeasurements.filter(m => (m.customer?.name||'').toLowerCase().includes(q));
+  const el = document.getElementById('mAllList');
+  if(!list.length){ el.innerHTML='<div class="empty-state">No measurements found</div>'; return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr>
+      <th>Customer</th><th>Outfit</th><th>Chest</th><th>Waist</th><th>Hip</th><th>Updated</th>
+    </tr></thead><tbody>
+    ${list.map(m=>`
+      <tr style="cursor:pointer" onclick="jumpToCustomer(${m.customer?.id})">
+        <td>${m.customer?.name||'—'}</td>
+        <td><span class="badge badge-pink">${m.outfitType}</span></td>
+        <td>${m.chest||'—'}"</td>
+        <td>${m.waist||'—'}"</td>
+        <td>${m.hip||'—'}"</td>
+        <td>${fmt.date(m.updatedAt)}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+function jumpToCustomer(cid){
+  if(!cid) return;
+  document.getElementById('mCust').value = cid;
+  loadMeasure();
+  document.getElementById('mCust').scrollIntoView({behavior:'smooth', block:'center'});
 }
 async function loadMeasure(){
   const cid = document.getElementById('mCust').value;
@@ -135,9 +174,10 @@ async function saveMeasure(){
     notes: document.getElementById('m_notes').value
   };
   const r = mId ? await api.put('/measurements/'+mId, body) : await api.post('/measurements', body);
-  if(r){ toast('Measurements saved! ✅'); loadMeasure(); }
+  if(r){ toast('Measurements saved! ✅'); loadMeasure(); loadAllMeasurements(); }
 }
 loadCustomers();
+loadAllMeasurements();
 </script>
 </body>
 </html>

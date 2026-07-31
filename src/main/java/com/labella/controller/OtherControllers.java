@@ -20,6 +20,9 @@ class MeasurementController {
     @Autowired private MeasurementRepository repo;
     @Autowired private CustomerRepository custRepo;
 
+    @GetMapping
+    public List<Measurement> all() { return repo.findAll(); }
+
     @GetMapping("/customer/{cid}")
     public List<Measurement> byCustomer(@PathVariable Long cid) { return repo.findByCustomerId(cid); }
 
@@ -99,6 +102,11 @@ class WorkerController {
     @GetMapping("/attendance")
     public List<Attendance> getAtt(@RequestParam String date) {
         return attRepo.findByDate(LocalDate.parse(date));
+    }
+
+    @GetMapping("/attendance/history")
+    public List<Attendance> attHistory() {
+        return attRepo.findTop50ByOrderByDateDesc();
     }
 }
 

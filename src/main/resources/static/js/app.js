@@ -70,7 +70,6 @@ function renderSidebar(active) {
     { id:'customers',    icon:'👥', label:'Customers',    href:'customers.html' },
     { id:'measurements', icon:'📏', label:'Measurements', href:'measurements.html' },
     { id:'orders',       icon:'📋', label:'Orders',       href:'orders.html' },
-    { id:'designs',      icon:'🎨', label:'Design Selection',href:'designs.html' },
     { id:'workers',      icon:'👷', label:'Workers',      href:'workers.html' },
     { id:'attendance',   icon:'✅', label:'Attendance',   href:'attendance.html' },
     { id:'expenses',     icon:'💸', label:'Expenses',     href:'expenses.html' },

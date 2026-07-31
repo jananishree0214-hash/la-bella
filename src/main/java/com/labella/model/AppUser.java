@@ -18,4 +18,7 @@ public class AppUser {
 
     private String role = "ROLE_ADMIN";
     private Boolean active = true;
+
+    private String securityQuestion = "What is your boutique's nickname?";
+    private String securityAnswer;
 }
